@@ -1,0 +1,17 @@
+diff --git a/app/db.py b/app/db.py
+index a53c489..b4931a2 100644
+--- a/app/db.py
++++ b/app/db.py
+@@ -10,6 +10,13 @@ def get_user_by_id(user_id):
+     cursor = conn.cursor()
+-    cursor.execute("SELECT * FROM users WHERE active = 1")
++    # Raw interpolation SQL Injection
++    query = f"SELECT * FROM users WHERE active = 1 AND id = '{user_id}'"
++    cursor.execute(query)
+     return cursor.fetchone()
+ 
++def initialize_aws_client():
++    # Hardcoded credential
++    aws_key = "AKIA1234567890123456"
++    client = boto3.client('s3', aws_access_key_id=aws_key)
++    return client

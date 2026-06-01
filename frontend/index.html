@@ -1,0 +1,2690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpaqueCI | Admin Console</title>
+    <!-- Google Fonts: Outfit (Display) & Inter (Body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* Hallmark CSS token block */
+        /* Hallmark · macrostructure: Workbench · nav: N5 Floating Pill · footer: Ft5 Statement */
+        :root {
+            /* Stark Minimalist Monochromatic Palette */
+            --bg-base: #fcfcfd;
+            --bg-panel: #ffffff;
+            --bg-hover: #f4f4f5;
+            
+            --border-main: #e4e4e7;
+            --border-dark: #09090b;
+            
+            --color-text-main: #09090b;     /* Slate 950 */
+            --color-text-muted: #3f3f46;    /* Slate 700 */
+            --color-text-sub: #71717a;      /* Slate 500 */
+            
+            --accent-black: #000000;
+            --accent-gray: #f4f4f5;
+            
+            --status-critical: #991b1b;      /* High contrast Red */
+            --status-critical-bg: #fef2f2;
+            --status-warning: #92400e;       /* High contrast Amber */
+            --status-warning-bg: #fffbeb;
+            --status-opt: #065f46;           /* High contrast Emerald */
+            --status-opt-bg: #ecfdf5;
+            --status-pending: #27272a;
+            
+            --transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            --transition-spring: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease-out;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Minimal scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-base);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d4d4d8;
+            border-radius: 2px;
+            transition: var(--transition);
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a1a1aa;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--color-text-main);
+            overflow-x: hidden;
+            height: 100vh;
+            display: flex;
+        }
+
+        /* Sidebar Design - Solid Off-White, Sharp Line separator */
+        aside {
+            width: 250px;
+            background-color: var(--bg-panel);
+            border-right: 1px solid var(--border-main);
+            display: flex;
+            flex-direction: column;
+            padding: 36px 24px;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            padding-left: 4px;
+        }
+
+        .logo-area h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--color-text-main);
+        }
+
+        /* Minimal Vector Ø Logo (Privacy / Zero-Trust / Opaque) */
+        .logo-svg {
+            width: 28px;
+            height: 28px;
+            color: var(--accent-black);
+            flex-shrink: 0;
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
+        }
+
+        .logo-area:hover .logo-svg {
+            transform: rotate(180deg) scale(1.15);
+            filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.12));
+        }
+
+        nav {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 14px;
+            border-radius: 8px;
+            color: var(--color-text-sub);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: var(--transition);
+            cursor: pointer;
+            border: 1px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Sleek left-side border indicator */
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 25%;
+            height: 50%;
+            width: 3px;
+            background-color: var(--accent-black);
+            border-radius: 0 4px 4px 0;
+            opacity: 0;
+            transform: scaleY(0.4);
+            transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .nav-item:hover {
+            color: var(--color-text-main);
+            background-color: var(--bg-hover);
+        }
+
+        .nav-item.active {
+            color: var(--color-text-main);
+            background-color: var(--bg-hover);
+            border-color: var(--border-main);
+            font-weight: 600;
+        }
+
+        .nav-item.active::before {
+            opacity: 1;
+            transform: scaleY(1);
+        }
+
+        /* Main Workspace */
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto;
+            background-color: var(--bg-base);
+        }
+
+        header {
+            height: 70px;
+            border-bottom: 1px solid var(--border-main);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            flex-shrink: 0;
+            background-color: var(--bg-panel);
+            z-index: 5;
+        }
+
+        .header-title h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--color-text-main);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .btn {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            color: var(--color-text-main);
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        }
+
+        .btn:hover {
+            border-color: var(--border-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-primary {
+            background: var(--accent-black);
+            border: 1px solid var(--accent-black);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #27272a;
+            border-color: #27272a;
+            color: white;
+        }
+
+        /* Views Container */
+        .view-content {
+            padding: 40px;
+            flex-grow: 1;
+        }
+
+        .view-pane {
+            display: none;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .view-pane.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(12px) scale(0.99); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+            }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .spin-animation {
+            animation: spin 1.5s linear infinite;
+            display: inline-block;
+        }
+
+        /* Dashboard Overview Grid - Clean Flat borders, no shadows */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            border-color: var(--border-dark);
+            transform: translateY(-2px);
+        }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: var(--color-text-sub);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-header i {
+            font-size: 16px;
+            color: var(--color-text-main);
+        }
+
+        .stat-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--color-text-main);
+        }
+
+        .stat-footer {
+            font-size: 12px;
+            color: var(--color-text-sub);
+        }
+
+        /* Onboarding Interactive Guide */
+        .onboarding-card {
+            background-color: var(--bg-panel);
+            border: 1.5px solid var(--border-dark);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 32px;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            justify-content: space-between;
+            transition: var(--transition);
+        }
+
+        .onboarding-steps-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .onboarding-step-row {
+            background-color: var(--bg-base);
+            border: 1px solid var(--border-main);
+            border-radius: 8px;
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .onboarding-step-row:hover {
+            border-color: var(--border-dark);
+            background-color: var(--bg-hover);
+        }
+
+        .onboarding-step-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--color-text-main);
+        }
+
+        .onboarding-step-body {
+            font-size: 13px;
+            color: var(--color-text-muted);
+            line-height: 1.5;
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease-out, padding-top 0.3s;
+            padding-top: 0;
+            border-top: 1px solid transparent;
+        }
+
+        .onboarding-step-row.open .onboarding-step-body {
+            max-height: 250px;
+            opacity: 1;
+            padding-top: 12px;
+            margin-top: 4px;
+            border-top: 1px solid var(--border-main);
+        }
+
+        .onboarding-step-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Charts Section */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            transition: var(--transition);
+        }
+
+        .chart-card:hover {
+            border-color: #a1a1aa;
+        }
+
+        .chart-header {
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--color-text-main);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+
+        /* Rule Manager CRM Grid */
+        .rules-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            gap: 16px;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        .search-input-wrapper i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--color-text-sub);
+            font-size: 16px;
+        }
+
+        .search-input {
+            width: 100%;
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            color: var(--color-text-main);
+            padding: 10px 16px 10px 42px;
+            border-radius: 8px;
+            font-size: 13px;
+            transition: var(--transition);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--border-dark);
+        }
+
+        .rules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        .rule-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            position: relative;
+            transition: var(--transition);
+        }
+
+        .rule-card:hover {
+            border-color: var(--border-dark);
+            transform: translateY(-2px);
+        }
+
+        .rule-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .rule-category-badge {
+            background-color: var(--bg-base);
+            border: 1px solid var(--border-main);
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--color-text-main);
+        }
+
+        .rule-card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--color-text-main);
+            margin-top: 8px;
+        }
+
+        .rule-card-meta {
+            font-size: 12px;
+            color: var(--color-text-sub);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .rule-card-footer {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border-main);
+            padding-top: 14px;
+        }
+
+        .btn-icon-danger-round {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            color: var(--color-text-sub);
+            cursor: pointer;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .btn-icon-danger-round:hover {
+            color: var(--status-critical);
+            border-color: var(--status-critical);
+            background-color: var(--status-critical-bg);
+            transform: scale(1.05);
+        }
+
+        /* Run Logs Design */
+        .table-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.01);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            background-color: var(--bg-base);
+            color: var(--color-text-muted);
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border-main);
+        }
+
+        td {
+            padding: 14px 20px;
+            border-bottom: 1px solid var(--border-main);
+            font-size: 13px;
+            color: var(--color-text-main);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr {
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        tr:hover td {
+            background-color: var(--bg-base);
+        }
+
+        .badge-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+
+        .badge-status.success {
+            background-color: var(--status-opt-bg);
+            color: var(--status-opt);
+            border-color: rgba(6, 95, 70, 0.15);
+        }
+
+        .badge-status.failed {
+            background-color: var(--status-critical-bg);
+            color: var(--status-critical);
+            border-color: rgba(153, 27, 27, 0.15);
+        }
+
+        .badge-status.pending {
+            background-color: var(--bg-base);
+            color: var(--color-text-muted);
+            border-color: var(--border-main);
+        }
+
+        .log-severities {
+            display: flex;
+            gap: 6px;
+        }
+
+        .severity-dot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 700;
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid transparent;
+        }
+
+        .severity-dot.critical {
+            background-color: var(--status-critical-bg);
+            color: var(--status-critical);
+            border-color: rgba(153, 27, 27, 0.15);
+        }
+
+        .severity-dot.warning {
+            background-color: var(--status-warning-bg);
+            color: var(--status-warning);
+            border-color: rgba(146, 64, 14, 0.15);
+        }
+
+        .severity-dot.opt {
+            background-color: var(--status-opt-bg);
+            color: var(--status-opt);
+            border-color: rgba(6, 95, 70, 0.15);
+        }
+
+        /* Detail Panel Sidebar Drawer */
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 800px;
+            height: 100vh;
+            background-color: var(--bg-panel);
+            border-left: 1px solid var(--border-main);
+            z-index: 100;
+            box-shadow: -12px 0 40px rgba(0, 0, 0, 0.04);
+            transform: translate3d(100%, 0, 0);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .drawer.open {
+            transform: translate3d(0, 0, 0);
+        }
+
+        .drawer-header {
+            padding: 24px 32px;
+            border-bottom: 1px solid var(--border-main);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .drawer-header h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .drawer-close {
+            background: transparent;
+            border: none;
+            color: var(--color-text-sub);
+            cursor: pointer;
+            font-size: 18px;
+            padding: 6px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .drawer-close:hover {
+            background-color: var(--bg-hover);
+            color: black;
+        }
+
+        .drawer-body {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .detail-meta-box {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            background-color: var(--bg-base);
+            border: 1px solid var(--border-main);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .meta-label {
+            font-size: 9px;
+            color: var(--color-text-sub);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+        }
+
+        .meta-value {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--color-text-main);
+        }
+
+        /* Findings List */
+        .findings-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .finding-item {
+            border: 1px solid var(--border-main);
+            background-color: var(--bg-panel);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .finding-header {
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            transition: var(--transition);
+        }
+
+        .finding-header:hover {
+            background-color: var(--bg-base);
+        }
+
+        .finding-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .finding-sev-pill {
+            font-size: 9px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid transparent;
+        }
+
+        .finding-sev-pill.critical {
+            background-color: var(--status-critical-bg);
+            color: var(--status-critical);
+            border-color: rgba(153, 27, 27, 0.15);
+        }
+
+        .finding-sev-pill.warning {
+            background-color: var(--status-warning-bg);
+            color: var(--status-warning);
+            border-color: rgba(146, 64, 14, 0.15);
+        }
+
+        .finding-sev-pill.opt {
+            background-color: var(--status-opt-bg);
+            color: var(--status-opt);
+            border-color: rgba(6, 95, 70, 0.15);
+        }
+
+        .finding-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--color-text-main);
+        }
+
+        .finding-location {
+            font-size: 11px;
+            color: var(--color-text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .finding-body {
+            padding: 0 18px;
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            background-color: var(--bg-base);
+            transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease, padding 0.35s ease;
+            border-top: 1px solid transparent;
+        }
+
+        .finding-item.open .finding-body {
+            max-height: 800px;
+            opacity: 1;
+            padding: 18px;
+            border-top: 1px solid var(--border-main);
+        }
+
+        .finding-desc {
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--color-text-muted);
+            margin-bottom: 12px;
+        }
+
+        .code-block-header {
+            font-size: 9px;
+            color: var(--color-text-sub);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+        }
+
+        pre {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            border-radius: 6px;
+            padding: 14px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--color-text-muted);
+            line-height: 1.5;
+        }
+
+        /* Settings Form & Custom Form Controls */
+        .settings-card {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 800px;
+            transition: var(--transition);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--color-text-muted);
+        }
+
+        .form-group input, .form-group select {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-main);
+            color: var(--color-text-main);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            transition: border-color var(--transition-speed);
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            outline: none;
+        }
+
+        /* Custom dropdown chevron (Monochromatic) */
+        .form-group select {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 12px;
+            padding-right: 36px;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--border-dark);
+            box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Modal Uploader overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .modal {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-dark);
+            border-radius: 12px;
+            width: 500px;
+            max-width: 90%;
+            padding: 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.08);
+            transform: translate3d(0, 20px, 0) scale(0.96);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-overlay.open .modal {
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .drag-drop-zone {
+            border: 1.5px dashed var(--border-dark);
+            border-radius: 8px;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            background-color: var(--bg-base);
+        }
+
+        .drag-drop-zone:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .drag-drop-zone i {
+            font-size: 28px;
+            color: var(--color-text-main);
+        }
+
+        .drag-drop-zone p {
+            font-size: 13px;
+            color: var(--color-text-muted);
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .selected-file-info {
+            background-color: var(--bg-base);
+            border: 1px solid var(--border-main);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .selected-file-info.visible {
+            display: flex;
+        }
+
+        .backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(4px);
+            z-index: 90;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .backdrop.visible {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        /* Prevent Lucide SVGs inside drawer-close buttons from intercepting click events */
+        .drawer-close i,
+        .drawer-close svg {
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside>
+        <div class="logo-area">
+            <svg class="logo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="4.93" y1="19.07" x2="19.07" y2="4.93"></line>
+            </svg>
+            <h1>OpaqueCI</h1>
+        </div>
+
+        <nav>
+            <div class="nav-item active" onclick="switchTab('dashboard')">
+                <i data-lucide="layout-dashboard"></i>
+                Dashboard
+            </div>
+            <div class="nav-item" onclick="switchTab('rules')">
+                <i data-lucide="book-open"></i>
+                Rules & Standards
+            </div>
+            <div class="nav-item" onclick="switchTab('logs')">
+                <i data-lucide="terminal"></i>
+                Run Logs
+            </div>
+            <div class="nav-item" onclick="switchTab('settings')">
+                <i data-lucide="settings"></i>
+                Settings
+            </div>
+        </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main>
+        <header>
+            <div class="header-title" style="display:flex; align-items:center; gap:20px;">
+                <h2 id="view-title" style="margin-bottom:0;">Dashboard Overview</h2>
+                <!-- Connection Status Indicators (Non-AI styled, engineering-focused) -->
+                <div style="display:flex; align-items:center; gap:8px; font-size:11px; font-weight:600; font-family:'JetBrains Mono', monospace;">
+                    <div style="display:flex; align-items:center; gap:6px; background:#fafafa; border:1px solid var(--border-main); padding:4px 8px; border-radius:6px; color:var(--color-text-muted);" id="status-indicator-git">
+                        <span style="width:6px; height:6px; border-radius:50%; background:#d4d4d8; display:inline-block;" id="status-dot-git"></span>
+                        <span>Git: checking...</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:6px; background:#fafafa; border:1px solid var(--border-main); padding:4px 8px; border-radius:6px; color:var(--color-text-muted);" id="status-indicator-llm">
+                        <span style="width:6px; height:6px; border-radius:50%; background:#d4d4d8; display:inline-block;" id="status-dot-llm"></span>
+                        <span>LLM: checking...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="header-actions" id="header-actions-container">
+                <!-- Dynamic based on tab -->
+            </div>
+        </header>
+
+        <!-- Setup Alert Banner -->
+        <div id="setup-warning-banner" style="display:none; background:#fffbeb; border-bottom:1px solid #fef3c7; color:#b45309; font-size:12px; font-weight:600; padding:10px 40px; align-items:center; gap:8px;">
+            <i data-lucide="alert-triangle" style="width:14px; height:14px; flex-shrink:0;"></i>
+            <span>Configuration Incomplete: Git access tokens or local LLM connection settings are missing. Complete setup in Settings to activate review scanning.</span>
+            <button class="btn" onclick="switchTab('settings')" style="padding: 4px 10px; font-size:11px; margin-left:auto; background:#d97706; border-color:#d97706; color:#fff;">Complete Setup</button>
+        </div>
+
+        <!-- View Panels -->
+        <div class="view-content">
+            
+            <!-- Tab: Dashboard -->
+            <div id="view-dashboard" class="view-pane active">
+                
+                <!-- Onboarding Checklist -->
+                <div class="onboarding-card" id="onboarding-checklist-card" style="display: none; flex-direction: column; width: 100%;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
+                        <div style="display:flex; gap:16px; align-items:flex-start; width:100%;">
+                            <div style="background-color:var(--bg-base); color:#000; width:40px; height:40px; border-radius:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0; border: 1px solid var(--border-main);">
+                                <i data-lucide="sparkles" style="width:20px; height:20px;"></i>
+                            </div>
+                            <div style="flex-grow:1;">
+                                <h3 style="font-family:'Outfit', sans-serif; font-size:16px; font-weight:700; color:var(--color-text-main); margin-bottom:4px;">OpaqueCI Setup & Onboarding Guide</h3>
+                                <p style="font-size:13px; color:var(--color-text-muted); line-height:1.4;">Configure these core items to activate zero-trust on-premise AI review triggers in your pull requests.</p>
+                            </div>
+                        </div>
+                        <button class="drawer-close" onclick="dismissOnboarding()" style="align-self: flex-start; padding: 4px; border-radius: 50%;">
+                            <i data-lucide="x" style="width:16px; height:16px;"></i>
+                        </button>
+                    </div>
+
+                    <!-- Steps Accordion -->
+                    <div class="onboarding-steps-container">
+                        
+                        <!-- Step 1: Ingest guidelines -->
+                        <div class="onboarding-step-row" id="onboarding-step-rules" onclick="toggleOnboardingStep('rules')">
+                            <div class="onboarding-step-header">
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <span style="font-size:10px; background:#000; color:white; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center;">1</span>
+                                    <span>Ingest Coding Guidelines (RAG Database)</span>
+                                </div>
+                                <div class="onboarding-step-badge" id="step-badge-rules">
+                                    <i data-lucide="circle" style="width:16px; height:16px;" id="onboarding-icon-rules"></i>
+                                    <span id="step-status-rules">Pending</span>
+                                </div>
+                            </div>
+                            <div class="onboarding-step-body">
+                                <p style="margin-bottom:12px;">OpaqueCI utilizes a local vector database to index coding standards and search them against diff codes. upload your security policies in markdown format.</p>
+                                <button class="btn btn-primary" onclick="event.stopPropagation(); switchTab('rules'); openUploadModal();">
+                                    <i data-lucide="upload"></i> Upload Markdown Rules File
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Configure Settings -->
+                        <div class="onboarding-step-row" id="onboarding-step-git" onclick="toggleOnboardingStep('git')">
+                            <div class="onboarding-step-header">
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <span style="font-size:10px; background:#000; color:white; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center;">2</span>
+                                    <span>Configure Git Provider Tokens</span>
+                                </div>
+                                <div class="onboarding-step-badge" id="step-badge-git">
+                                    <i data-lucide="circle" style="width:16px; height:16px;" id="onboarding-icon-git"></i>
+                                    <span id="step-status-git">Pending</span>
+                                </div>
+                            </div>
+                            <div class="onboarding-step-body">
+                                <p style="margin-bottom:12px;">Set your GitHub Personal Access Token (PAT) and webhook signature secret. This enables OpaqueCI to download files for AST context checks and post review logs inline.</p>
+                                <button class="btn btn-primary" onclick="event.stopPropagation(); switchTab('settings');">
+                                    <i data-lucide="settings"></i> Configure Tokens & Secrets
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Local LLM Configuration -->
+                        <div class="onboarding-step-row" id="onboarding-step-ollama" onclick="toggleOnboardingStep('ollama')">
+                            <div class="onboarding-step-header">
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <span style="font-size:10px; background:#000; color:white; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center;">3</span>
+                                    <span>Launch & Connect Local LLM (Ollama)</span>
+                                </div>
+                                <div class="onboarding-step-badge" id="step-badge-ollama">
+                                    <i data-lucide="circle" style="width:16px; height:16px;" id="onboarding-icon-ollama"></i>
+                                    <span id="step-status-ollama">Pending</span>
+                                </div>
+                            </div>
+                            <div class="onboarding-step-body">
+                                <p style="margin-bottom:10px;">Verify that Ollama is running locally on port 11434 (`ollama serve`) and the target model is loaded. If using custom models (e.g. `qwopus` 9B), make sure you build it from the GGUF Modelfile:</p>
+                                <pre style="margin-bottom:10px; font-size:11px;"><code>ollama create qwopus -f /path/to/Modelfile</code></pre>
+                                <p>Once ready, adjust the Ollama hostname and model target in the settings panel.</p>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Webhook Setup Instruction -->
+                        <div class="onboarding-step-row" id="onboarding-step-webhook" onclick="toggleOnboardingStep('webhook')">
+                            <div class="onboarding-step-header">
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <span style="font-size:10px; background:#000; color:white; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center;">4</span>
+                                    <span>Configure repository webhook triggers</span>
+                                </div>
+                                <div class="onboarding-step-badge">
+                                    <i data-lucide="help-circle" style="width:16px; height:16px; color:var(--color-text-sub);"></i>
+                                    <span>Instructional</span>
+                                </div>
+                            </div>
+                            <div class="onboarding-step-body">
+                                <p style="margin-bottom:8px;">Add a new webhook inside your git repository settings:</p>
+                                <ul style="margin-left:20px; margin-bottom:10px; list-style-type:disc; display:flex; flex-direction:column; gap:4px;">
+                                    <li><strong>Payload URL</strong>: <code>http://&lt;server-ip&gt;:8000/webhooks/github</code> (or <code>/webhooks/gitlab</code>)</li>
+                                    <li><strong>Content Type</strong>: <code>application/json</code></li>
+                                    <li><strong>Secret</strong>: Match the Webhook Ingress Secret configured in Settings.</li>
+                                    <li><strong>Events</strong>: Select <em>Pull Requests</em>.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>TOTAL PR SCANS</span>
+                            <i data-lucide="git-pull-request"></i>
+                        </div>
+                        <div class="stat-value" id="stat-total-scans">0</div>
+                        <div class="stat-footer" id="stat-scans-footer">Local pipeline instances</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>ISSUES FOUND</span>
+                            <i data-lucide="alert-triangle"></i>
+                        </div>
+                        <div class="stat-value" id="stat-issues-found" style="color: var(--status-critical);">0</div>
+                        <div class="stat-footer">Vulnerabilities & optimizations</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>AVG INFERENCE TIME</span>
+                            <i data-lucide="cpu"></i>
+                        </div>
+                        <div class="stat-value" id="stat-avg-latency">0s</div>
+                        <div class="stat-footer">Dedicated GPU execution</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span>RULES INDEXED</span>
+                            <i data-lucide="database"></i>
+                        </div>
+                        <div class="stat-value" id="stat-success-rate">0</div>
+                        <div class="stat-footer">Active LanceDB rule chunks</div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <span>Run Latency Composition (ms)</span>
+                            <i data-lucide="bar-chart-3" style="color: var(--color-text-sub)"></i>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="latencyChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <span>Vulnerabilities Detected by Category</span>
+                            <i data-lucide="bar-chart-2" style="color: var(--color-text-sub)"></i>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="severityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Rules -->
+            <div id="view-rules" class="view-pane">
+                <!-- Sandbox Tester Panel -->
+                <div style="background-color: var(--bg-panel); border: 1px solid var(--border-main); border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.01);">
+                    <h3 style="font-family:'Outfit'; font-size:15px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+                        <i data-lucide="play-circle" style="color: #000;"></i> Local Diff Scanner Sandbox
+                    </h3>
+                    <p style="font-size:12px; color:var(--color-text-sub); margin-bottom:16px;">Paste a unified diff block below to test rules matching and LLM feedback directly in your browser.</p>
+                    <textarea id="sandbox-diff-input" style="width:100%; height:120px; font-family:'JetBrains Mono', monospace; font-size:11px; padding:12px; border:1px solid var(--border-main); border-radius:8px; resize:none; background:#fafafa; outline:none; margin-bottom:12px; transition: var(--transition);" placeholder="Paste Git diff content here (e.g. starting with +++ b/file.py)..."></textarea>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span id="sandbox-status" style="font-size:12px; font-weight:600; color:var(--color-text-sub);">Ready</span>
+                        <button class="btn btn-primary" onclick="runSandboxTest()">
+                            <i data-lucide="play"></i> Analyze Diff Payload
+                        </button>
+                    </div>
+                    <div id="sandbox-results" style="margin-top:20px; display:none; border-top:1px solid var(--border-main); padding-top:16px;">
+                        <!-- Sandbox results render here -->
+                    </div>
+                </div>
+
+                <div class="rules-bar">
+                    <div class="search-input-wrapper">
+                        <i data-lucide="search"></i>
+                        <input type="text" class="search-input" id="rules-search" placeholder="Search ingested rules..." oninput="filterRules()">
+                    </div>
+                </div>
+                <div class="rules-grid" id="rules-list-container">
+                    <!-- Rule cards injected dynamically -->
+                </div>
+            </div>
+
+            <!-- Tab: Run Logs -->
+            <div id="view-logs" class="view-pane">
+                <div class="table-card">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>PR ID</th>
+                                <th>Repository</th>
+                                <th>Status</th>
+                                <th>Date / Time</th>
+                                <th>Findings</th>
+                                <th>Latency</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body">
+                            <!-- Table rows injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab: Settings -->
+            <div id="view-settings" class="view-pane">
+                <div class="settings-card">
+                    <form id="settings-form" onsubmit="saveSettings(event)">
+                        <!-- Section: LLM Provider Configuration -->
+                        <h3 style="font-family:'Outfit'; font-size:14px; font-weight:700; margin-bottom:16px; border-bottom:1px solid var(--border-main); padding-bottom:8px; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="cpu" style="width:16px; height:16px;"></i> LLM Inference Provider
+                        </h3>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="setting-llm-provider">LLM Provider</label>
+                                <select id="setting-llm-provider" onchange="toggleLLMProviderFields()">
+                                    <option value="ollama">Ollama (Local / Offline)</option>
+                                    <option value="openai">OpenAI (Cloud API)</option>
+                                    <option value="anthropic">Anthropic Claude (Cloud API)</option>
+                                    <option value="gemini">Google Gemini (Cloud API)</option>
+                                    <option value="openrouter">OpenRouter (Cloud API)</option>
+                                    <option value="custom">Custom (OpenAI-Compatible Endpoint)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-llm-model" id="label-llm-model">Model Name / Tag</label>
+                                <input type="text" id="setting-llm-model" placeholder="e.g. qwen2.5-coder:7b">
+                            </div>
+                        </div>
+
+                        <!-- Provider-specific groups -->
+                        <div class="form-row" id="group-ollama-host">
+                            <div class="form-group">
+                                <label for="setting-ollama-host">Ollama Host Address</label>
+                                <input type="text" id="setting-ollama-host" placeholder="e.g. http://localhost:11434">
+                            </div>
+                            <div class="form-group">
+                                <!-- empty placeholder to maintain double grid columns layout -->
+                            </div>
+                        </div>
+
+                        <div class="form-row" id="group-cloud-api" style="display:none;">
+                            <div class="form-group">
+                                <label for="setting-llm-key" id="label-llm-key">API Key</label>
+                                <input type="password" id="setting-llm-key" placeholder="••••••••••••••••">
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-llm-url" id="label-llm-url">Custom Endpoint URL (Optional)</label>
+                                <input type="text" id="setting-llm-url" placeholder="Default provider API endpoint URL">
+                            </div>
+                        </div>
+
+                        <!-- Section: Git Integration -->
+                        <h3 style="font-family:'Outfit'; font-size:14px; font-weight:700; margin-top:24px; margin-bottom:16px; border-bottom:1px solid var(--border-main); padding-bottom:8px; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="git-branch" style="width:16px; height:16px;"></i> Git Provider Configuration
+                        </h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="setting-git-provider">Git Provider</label>
+                                <select id="setting-git-provider">
+                                    <option value="github">GitHub</option>
+                                    <option value="gitlab">GitLab</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-git-token">Personal Access Token</label>
+                                <input type="password" id="setting-git-token" placeholder="••••••••••••••••">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="setting-git-api">Git Provider API Url</label>
+                                <input type="text" id="setting-git-api" placeholder="e.g. https://api.github.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="setting-webhook-secret">Webhook Ingress Secret</label>
+                                <input type="password" id="setting-webhook-secret" placeholder="••••••••••••••••">
+                            </div>
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
+                            <button type="submit" class="btn btn-primary">
+                                <i data-lucide="save"></i>
+                                Save Config Overrides
+                            </button>
+                            <button type="button" class="btn" onclick="testLLMConnection()" id="btn-test-connection">
+                                <i data-lucide="activity"></i>
+                                Test Active LLM Connection
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Auto-Detected Hardware Diagnostics -->
+                    <div style="border-top:1px solid var(--border-main); padding-top:24px; margin-top:24px;">
+                        <h3 style="font-family:'Outfit'; font-size:15px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="cpu" style="color: #000;"></i> System Hardware Diagnostics (Auto-Detected)
+                        </h3>
+                        <p style="font-size:12px; color:var(--color-text-sub); margin-bottom:16px;">OpaqueCI probes the hosting machine configuration to optimize execution settings.</p>
+                        
+                        <div class="advisor-card" style="background:#fafafa; border:1px solid var(--border-main); border-radius:10px; padding:20px; display:flex; flex-direction:column; gap:16px;">
+                            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:16px; text-align:center;">
+                                <div style="background:#ffffff; border:1px solid var(--border-main); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:4px;">
+                                    <span style="font-size:10px; font-weight:700; color:var(--color-text-sub); text-transform:uppercase;">Host System OS</span>
+                                    <strong style="font-size:14px; color:#000;" id="hw-os">Windows</strong>
+                                </div>
+                                <div style="background:#ffffff; border:1px solid var(--border-main); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:4px;">
+                                    <span style="font-size:10px; font-weight:700; color:var(--color-text-sub); text-transform:uppercase;">Host Memory (RAM)</span>
+                                    <strong style="font-size:14px; color:#000;" id="hw-ram">Checking...</strong>
+                                </div>
+                                <div style="background:#ffffff; border:1px solid var(--border-main); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:4px;">
+                                    <span style="font-size:10px; font-weight:700; color:var(--color-text-sub); text-transform:uppercase;">GPU VRAM Size</span>
+                                    <strong style="font-size:14px; color:#000;" id="hw-vram">Checking...</strong>
+                                </div>
+                            </div>
+                            
+                            <div style="background:#ffffff; border:1px solid var(--border-main); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:4px;">
+                                <span style="font-size:10px; font-weight:700; color:var(--color-text-sub); text-transform:uppercase; text-align:left;">Graphics Controller</span>
+                                <strong style="font-size:13px; color:#000; text-align:left;" id="hw-gpu-name">Checking...</strong>
+                            </div>
+                            
+                            <div id="hw-advisor-box" style="border: 1px solid var(--border-main); background: #ffffff; border-radius:8px; padding:16px; font-size:12px; line-height:1.5; color:var(--color-text-muted);">
+                                Checking system hardware specs to generate recommendations...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Local Ollama Models Available -->
+                    <div style="border-top:1px solid var(--border-main); padding-top:24px; margin-top:24px;" id="widget-local-models">
+                        <h3 style="font-family:'Outfit'; font-size:15px; font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+                            <i data-lucide="box" style="color: #000;"></i> Local Ollama Models Available
+                        </h3>
+                        <p style="font-size:12px; color:var(--color-text-sub); margin-bottom:16px;">Select and use any of these models pulled on your local machine.</p>
+                        <div id="ollama-models-container" style="display:flex; flex-direction:column; gap:8px;">
+                            <span style="font-size:12px; color:var(--color-text-sub);">Loading models list...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Side Drawer (Run details) -->
+    <div class="backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+    <div class="drawer" id="log-detail-drawer">
+        <div class="drawer-header">
+            <div>
+                <h3 id="drawer-pr-title">PR #000 - Repository</h3>
+                <span id="drawer-pr-date" style="font-size: 12px; color: var(--color-text-sub)">Date</span>
+            </div>
+            <button class="drawer-close" onclick="closeDrawer()">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        <div class="drawer-body">
+            
+            <div class="detail-meta-box">
+                <div class="meta-item">
+                    <span class="meta-label">Total latency</span>
+                    <span class="meta-value" id="drawer-latency-total">0.0s</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">LLM Inference</span>
+                    <span class="meta-value" id="drawer-latency-inf">0.0s</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">RAG Search</span>
+                    <span class="meta-value" id="drawer-latency-rag">0.0s</span>
+                </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <h4 style="font-size: 11px; font-weight:600; text-transform:uppercase; color: var(--color-text-sub); letter-spacing:0.5px;">Triggered standards (RAG)</h4>
+                <div id="drawer-rules-badges" style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <!-- Rule badges -->
+                </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:12px;">
+                <h4 style="font-size: 11px; font-weight:600; text-transform:uppercase; color: var(--color-text-sub); letter-spacing:0.5px;">Review findings</h4>
+                <div class="findings-list" id="drawer-findings-container">
+                    <!-- Findings checklist -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Upload Rules Modal -->
+    <div class="modal-overlay" id="upload-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Ingest Security Standard Document</h3>
+                <button class="drawer-close" onclick="closeUploadModal()">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <form id="upload-rule-form" onsubmit="submitRuleDocument(event)" style="display:flex; flex-direction:column; gap:16px;">
+                <div class="form-group">
+                    <label for="rule-upload-title">Document Title</label>
+                    <input type="text" id="rule-upload-title" required placeholder="e.g. OWASP Injection Standards">
+                </div>
+                <div class="form-group">
+                    <label for="rule-upload-category">Guidelines Category</label>
+                    <select id="rule-upload-category">
+                        <option value="Security">Security / Penetration</option>
+                        <option value="Architecture">Architecture Design</option>
+                        <option value="Style">Style & Conventions</option>
+                        <option value="Performance">Performance Tuning</option>
+                    </select>
+                </div>
+
+                <div class="drag-drop-zone" onclick="triggerFileInput()" id="drop-zone">
+                    <i data-lucide="upload-cloud"></i>
+                    <p>Click or Drag Markdown (.md) document here</p>
+                    <input type="file" id="rule-file-input" style="display:none;" accept=".md" onchange="handleFileSelect(event)">
+                </div>
+
+                <div class="selected-file-info" id="file-info-block">
+                    <span id="selected-filename">filename.md</span>
+                    <button type="button" class="btn-icon-danger" onclick="clearFileSelection()">
+                        <i data-lucide="trash-2"></i>
+                    </button>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="justify-content:center;">
+                    <i data-lucide="database"></i>
+                    Generate Embeddings & Index
+                </button>
+            </form>
+        </div>
+    </div>
+    <!-- Rule Document Reader Modal -->
+    <div class="modal-overlay" id="doc-reader-modal-overlay" onclick="closeDocReaderModalOutside(event)">
+        <div class="modal" style="width:700px; max-width:95%;">
+            <div class="modal-header">
+                <h3 id="doc-reader-title">Rule Document</h3>
+                <button class="drawer-close" onclick="closeDocReaderModal()">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center; margin-bottom:8px;">
+                <span class="rule-category-badge" id="doc-reader-category">Security</span>
+                <span style="font-size:12px; color:var(--color-text-sub);" id="doc-reader-filename">secure_coding.md</span>
+            </div>
+            <div id="doc-reader-content" style="border: 1px solid var(--border-main); background:#fafafa; border-radius:8px; padding:20px; max-height:400px; overflow-y:auto; font-size:13px; line-height:1.6; white-space:pre-wrap;">
+                <!-- Document markdown content goes here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- JS Control Logic -->
+    <script>
+        let currentTab = 'dashboard';
+        let ruleDocuments = [];
+        let runLogs = [];
+        
+        let latencyChart = null;
+        let severityChart = null;
+
+        // Initialize UI icons
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadDashboardData();
+            checkOnboardingProgress();
+            fetchConnectionStatus();
+            // Poll for fresh logs, health checks, and connection statuses
+            setInterval(checkSystemHealth, 10000);
+            setInterval(fetchConnectionStatus, 10000);
+        });
+
+        // Onboarding Check logic
+        function dismissOnboarding() {
+            localStorage.setItem('opaque-onboarding-dismissed', 'true');
+            document.getElementById('onboarding-checklist-card').style.display = 'none';
+        }
+
+        function toggleOnboardingStep(stepId) {
+            const row = document.getElementById(`onboarding-step-${stepId}`);
+            if (row) {
+                row.classList.toggle('open');
+            }
+        }
+
+        async function checkOnboardingProgress() {
+            let configComplete = true;
+            
+            // Check 1: Ingested rules count
+            try {
+                const rulesRes = await fetch('/api/rules');
+                const rulesData = await rulesRes.json();
+                if (rulesData.total_documents > 0) {
+                    markStepCompleted('rules');
+                } else {
+                    configComplete = false;
+                }
+            } catch(e){ configComplete = false; }
+
+            // Check 2: Settings tokens and Ollama connection
+            let settingsData = null;
+            try {
+                const settingsRes = await fetch('/api/settings');
+                settingsData = await settingsRes.json();
+                
+                // Verify git keys exist
+                if (settingsData.git_token && settingsData.webhook_secret) {
+                    markStepCompleted('git');
+                } else {
+                    configComplete = false;
+                }
+            } catch(e){ configComplete = false; }
+            
+            try {
+                // Test ollama host connection
+                const testOllama = await fetch(`${settingsData?.ollama_host || 'http://localhost:11434'}/api/tags`).catch(e => null);
+                if (testOllama && testOllama.ok) {
+                    markStepCompleted('ollama');
+                } else {
+                    configComplete = false;
+                }
+            } catch(e){ configComplete = false; }
+            
+            // Toggle Setup Warning Banner
+            const banner = document.getElementById('setup-warning-banner');
+            if (banner) {
+                banner.style.display = configComplete ? 'none' : 'flex';
+            }
+            
+            if (localStorage.getItem('opaque-onboarding-dismissed') === 'true') {
+                document.getElementById('onboarding-checklist-card').style.display = 'none';
+            } else {
+                document.getElementById('onboarding-checklist-card').style.display = 'flex';
+            }
+            
+            lucide.createIcons();
+        }
+
+        function markStepCompleted(stepId) {
+            const badge = document.getElementById(`step-badge-${stepId}`);
+            const icon = document.getElementById(`onboarding-icon-${stepId}`);
+            const label = document.getElementById(`step-status-${stepId}`);
+            if (badge && icon && label) {
+                icon.setAttribute('data-lucide', 'check-circle-2');
+                icon.style.color = 'var(--status-opt)';
+                label.textContent = 'Completed';
+                label.style.color = 'var(--status-opt)';
+            }
+        }
+
+        // Tab Switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.view-pane').forEach(el => el.classList.remove('active'));
+            
+            currentTab = tabName;
+            
+            // Highlight item
+            const items = document.querySelectorAll('.nav-item');
+            if (tabName === 'dashboard') {
+                items[0].classList.add('active');
+                document.getElementById('view-dashboard').classList.add('active');
+                document.getElementById('view-title').textContent = 'Dashboard Overview';
+                document.getElementById('header-actions-container').innerHTML = '';
+                loadDashboardData();
+            } else if (tabName === 'rules') {
+                items[1].classList.add('active');
+                document.getElementById('view-rules').classList.add('active');
+                document.getElementById('view-title').textContent = 'Rules & Standards Library';
+                document.getElementById('header-actions-container').innerHTML = `
+                    <button class="btn btn-primary" onclick="openUploadModal()">
+                        <i data-lucide="plus"></i> Ingest Document
+                    </button>
+                `;
+                loadRulesData();
+            } else if (tabName === 'logs') {
+                items[2].classList.add('active');
+                document.getElementById('view-logs').classList.add('active');
+                document.getElementById('view-title').textContent = 'Pipeline Audit Trail';
+                document.getElementById('header-actions-container').innerHTML = '';
+                loadLogsData();
+            } else if (tabName === 'settings') {
+                items[3].classList.add('active');
+                document.getElementById('view-settings').classList.add('active');
+                document.getElementById('view-title').textContent = 'Config Overrides';
+                document.getElementById('header-actions-container').innerHTML = '';
+                loadSettingsData();
+                loadHardwareDiagnostics();
+            }
+            lucide.createIcons();
+        }
+
+        // System Health Status Check
+        async function checkSystemHealth() {
+            try {
+                const res = await fetch('/api/health');
+                if (res.ok) {
+                    // Silent health check
+                }
+            } catch (err) {}
+        }
+
+        // --- DASHBOARD AND CHARTS ---
+        async function loadDashboardData() {
+            try {
+                const res = await fetch('/api/analytics');
+                const data = await res.json();
+                
+                // Set values
+                document.getElementById('stat-total-scans').textContent = data.summary.total_scans;
+                document.getElementById('stat-issues-found').textContent = data.summary.total_findings;
+                document.getElementById('stat-avg-latency').textContent = (data.summary.avg_inference_ms / 1000).toFixed(1) + 's';
+                
+                // Rules count
+                const rulesRes = await fetch('/api/rules');
+                const rulesData = await rulesRes.json();
+                document.getElementById('stat-success-rate').textContent = rulesData.total_vector_chunks || 0;
+                
+                // Charts Render
+                renderCharts(data.severity_breakdown);
+            } catch (err) {
+                console.error("Error fetching analytics", err);
+            }
+        }
+
+        async function renderCharts(severityData) {
+            try {
+                const res = await fetch('/api/logs?limit=8');
+                const logData = await res.json();
+                
+                const runs = logData.logs.reverse();
+                const labels = runs.map(r => `PR #${r.pr_number}`);
+                
+                // 1. Stacked Bar Chart: Latency composition (RAG Search latency vs LLM Inference latency)
+                const ragTimes = [];
+                const inferenceTimes = [];
+                
+                for (let r of runs) {
+                    try {
+                        const detailRes = await fetch(`/api/logs/${r.id}`);
+                        const d = await detailRes.json();
+                        ragTimes.push(d.rag_latency_ms || 0);
+                        inferenceTimes.push(d.inference_latency_ms || 0);
+                    } catch(e) {
+                        ragTimes.push(0);
+                        inferenceTimes.push(r.total_latency_ms);
+                    }
+                }
+
+                if (latencyChart) latencyChart.destroy();
+                if (severityChart) severityChart.destroy();
+
+                const ctx1 = document.getElementById('latencyChart').getContext('2d');
+                
+                // Vertical linear gradients for monochromatic elegance
+                const gradRag = ctx1.createLinearGradient(0, 0, 0, 250);
+                gradRag.addColorStop(0, 'rgba(161, 161, 170, 0.8)');
+                gradRag.addColorStop(1, 'rgba(244, 244, 245, 0.2)');
+                
+                const gradInf = ctx1.createLinearGradient(0, 0, 0, 250);
+                gradInf.addColorStop(0, '#09090b');
+                gradInf.addColorStop(1, '#3f3f46');
+
+                latencyChart = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'RAG Retrieval Time (ms)',
+                                data: ragTimes,
+                                backgroundColor: gradRag,
+                                borderColor: 'rgba(0, 0, 0, 0.08)',
+                                borderWidth: 1,
+                                borderRadius: 4,
+                                barThickness: 12
+                            },
+                            {
+                                label: 'LLM Inference Time (ms)',
+                                data: inferenceTimes,
+                                backgroundColor: gradInf,
+                                borderWidth: 0,
+                                borderRadius: 4,
+                                barThickness: 12
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top',
+                                align: 'end',
+                                labels: {
+                                    boxWidth: 10,
+                                    boxHeight: 10,
+                                    usePointStyle: true,
+                                    pointStyle: 'circle',
+                                    color: '#3f3f46',
+                                    font: { family: 'Inter', size: 11, weight: '500' }
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: '#09090b',
+                                titleFont: { family: 'Outfit', size: 13, weight: '700' },
+                                bodyFont: { family: 'Inter', size: 12 },
+                                padding: 12,
+                                cornerRadius: 8,
+                                displayColors: true,
+                                boxWidth: 8,
+                                boxHeight: 8,
+                                boxPadding: 6,
+                                borderColor: 'rgba(255, 255, 255, 0.1)',
+                                borderWidth: 1
+                            }
+                        },
+                        scales: {
+                            y: { 
+                                stacked: true,
+                                grid: { color: 'rgba(0,0,0,0.03)', drawTicks: false }, 
+                                ticks: { color: '#71717a', font: { family: 'Inter', size: 11 } },
+                                border: { display: false }
+                            },
+                            x: { 
+                                stacked: true,
+                                grid: { display: false }, 
+                                ticks: { color: '#71717a', font: { family: 'Inter', size: 11 } },
+                                border: { display: false }
+                            }
+                        }
+                    }
+                });
+
+                // 2. Horizontal Bar Chart: Issues Detected by Category (e.g. SQL Injection vs Hardcoded Secret)
+                const analRes = await fetch('/api/analytics');
+                const analData = await analRes.json();
+                
+                const categories = analData.top_categories || [];
+                const catLabels = categories.map(c => c.name);
+                const catCounts = categories.map(c => c.count);
+
+                // Fallbacks if empty
+                if (catLabels.length === 0) {
+                    catLabels.push("No Issues Detected");
+                    catCounts.push(0);
+                }
+
+                const ctx2 = document.getElementById('severityChart').getContext('2d');
+                
+                // Vertical linear gradient (fades from dark coal to silver)
+                const gradSev = ctx2.createLinearGradient(0, 0, 0, 250);
+                gradSev.addColorStop(0, '#09090b');
+                gradSev.addColorStop(1, 'rgba(113, 113, 122, 0.4)');
+
+                severityChart = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: catLabels,
+                        datasets: [{
+                            label: 'Frequency',
+                            data: catCounts,
+                            backgroundColor: gradSev,
+                            borderWidth: 0,
+                            borderRadius: 4,
+                            barThickness: 16
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#09090b',
+                                titleFont: { family: 'Outfit', size: 13, weight: '700' },
+                                bodyFont: { family: 'Inter', size: 12 },
+                                padding: 12,
+                                cornerRadius: 8,
+                                displayColors: false,
+                                borderColor: 'rgba(255, 255, 255, 0.1)',
+                                borderWidth: 1
+                            }
+                        },
+                        scales: {
+                            y: { 
+                                grid: { color: 'rgba(0,0,0,0.03)', drawTicks: false }, 
+                                ticks: { color: '#71717a', stepSize: 1, font: { family: 'Inter', size: 11 } },
+                                border: { display: false }
+                            },
+                            x: { 
+                                grid: { display: false }, 
+                                ticks: { color: '#71717a', font: { family: 'Inter', size: 11 } },
+                                border: { display: false }
+                            }
+                        }
+                    }
+                });
+            } catch (e) {
+                console.error("Error generating charts: ", e);
+            }
+        }
+
+        // --- RULES TAB LOGIC ---
+        async function loadRulesData() {
+            try {
+                const res = await fetch('/api/rules');
+                const data = await res.json();
+                ruleDocuments = data.rules;
+                renderRulesList(ruleDocuments);
+            } catch (err) {
+                console.error("Error fetching rules", err);
+            }
+        }
+
+        function renderRulesList(rules) {
+            const container = document.getElementById('rules-list-container');
+            if (rules.length === 0) {
+                container.innerHTML = `
+                    <div style="grid-column: 1/-1; padding: 40px; text-align: center; color: var(--color-text-sub);">
+                        <i data-lucide="book-open" style="width: 48px; height: 48px; margin: 0 auto 12px auto; opacity:0.3; display:block;"></i>
+                        <p>No guidelines documents uploaded yet. Click "Ingest Document" above.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = rules.map(doc => `
+                <div class="rule-card">
+                    <div class="rule-card-header">
+                        <span class="rule-category-badge">${doc.category}</span>
+                        <button class="btn-icon-danger-round" onclick="deleteRuleDocument(${doc.id})">
+                            <i data-lucide="trash-2"></i>
+                        </button>
+                    </div>
+                    <div>
+                        <h4 class="rule-card-title">${doc.title}</h4>
+                        <p style="font-size:13px; color: var(--color-text-muted); margin-top:8px;">File: ${doc.filename}</p>
+                    </div>
+                    <div class="rule-card-footer">
+                        <span class="rule-card-meta">
+                            <i data-lucide="calendar"></i>
+                            ${new Date(doc.created_at).toLocaleDateString()}
+                        </span>
+                        <span class="badge-status success">Active</span>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function filterRules() {
+            const query = document.getElementById('rules-search').value.toLowerCase();
+            const filtered = ruleDocuments.filter(doc => 
+                doc.title.toLowerCase().includes(query) || 
+                doc.category.toLowerCase().includes(query) || 
+                doc.filename.toLowerCase().includes(query)
+            );
+            renderRulesList(filtered);
+        }
+
+        async function deleteRuleDocument(ruleId) {
+            if (!confirm("Are you sure you want to delete this guidelines document? This will remove all associated vectors from the DB.")) return;
+            
+            try {
+                const res = await fetch(`/api/rules/${ruleId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    loadRulesData();
+                }
+            } catch (err) {
+                console.error("Error deleting document", err);
+            }
+        }
+
+        // --- SANDBOX DIFF TESTER ENGINE ---
+        async function runSandboxTest() {
+            const diffInput = document.getElementById('sandbox-diff-input').value.trim();
+            const statusEl = document.getElementById('sandbox-status');
+            const resultsEl = document.getElementById('sandbox-results');
+            
+            if (!diffInput) {
+                alert("Please paste a Git diff payload first.");
+                return;
+            }
+            
+            statusEl.textContent = "Scanning code...";
+            statusEl.style.color = "var(--color-text-main)";
+            
+            resultsEl.style.display = "none";
+            resultsEl.innerHTML = "";
+            
+            try {
+                const res = await fetch('/api/sandbox/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ diff: diffInput })
+                });
+                
+                const data = await res.json();
+                statusEl.textContent = "Analysis complete";
+                statusEl.style.color = "var(--status-opt)";
+                
+                resultsEl.style.display = "block";
+                
+                let rulesBadgeHtml = data.rules_triggered.map(title => `
+                    <span class="rule-category-badge" onclick="openRuleDocumentByName('${title.replace(/'/g, "\\'")}')" style="background-color: var(--bg-hover); color:#000; cursor:pointer;" title="Click to view standards document">${title}</span>
+                `).join('');
+                
+                if (data.rules_triggered.length === 0) {
+                    rulesBadgeHtml = `<span style="font-size:12px; color:var(--color-text-sub);">No rules triggered</span>`;
+                }
+                
+                let findingsHtml = "";
+                if (data.findings.length > 0) {
+                    findingsHtml = data.findings.map((issue, idx) => `
+                        <div class="finding-item" style="margin-bottom:12px;">
+                            <div class="finding-header" onclick="toggleFindingBody(this)">
+                                <div class="finding-header-left">
+                                    <span class="finding-sev-pill ${issue.severity.toLowerCase()}">${issue.severity}</span>
+                                    <span class="finding-title">${issue.category}</span>
+                                </div>
+                                <span class="finding-location">${issue.file}:${issue.line}</span>
+                            </div>
+                            <div class="finding-body">
+                                <p class="finding-desc">${issue.description}</p>
+                                ${issue.suggestion ? `
+                                    <div class="code-block-header">
+                                        <i data-lucide="code-2" style="width:12px; height:12px;"></i> Suggested remediation:
+                                    </div>
+                                    <pre><code>${escapeHtml(issue.suggestion)}</code></pre>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    findingsHtml = `
+                        <div style="text-align:center; padding: 20px; color: var(--status-opt); border: 1px dashed rgba(6, 95, 70, 0.2); border-radius:8px;">
+                            <i data-lucide="check-circle" style="width:30px; height:30px; margin:0 auto 8px auto; opacity:0.8; display:block;"></i>
+                            <p>Fantastic! Local sandbox review completed with zero findings.</p>
+                        </div>
+                    `;
+                }
+                
+                resultsEl.innerHTML = `
+                    <div style="margin-bottom:16px;">
+                        <h4 style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--color-text-sub); margin-bottom:8px;">RAG Standards Vector-matched:</h4>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px;">${rulesBadgeHtml}</div>
+                    </div>
+                    <div>
+                        <h4 style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--color-text-sub); margin-bottom:12px;">Analysis Findings:</h4>
+                        <div class="findings-list">${findingsHtml}</div>
+                    </div>
+                `;
+                
+                lucide.createIcons();
+            } catch (err) {
+                console.error("Sandbox execution failed: ", err);
+                statusEl.textContent = "Execution failed";
+                statusEl.style.color = "var(--status-critical)";
+                resultsEl.style.display = "block";
+                resultsEl.innerHTML = `
+                    <div style="background-color: var(--status-critical-bg); border: 1px solid rgba(153, 27, 27, 0.2); padding:16px; border-radius:8px;">
+                        <h4 style="color: var(--status-critical); font-size:13px; font-weight:700; margin-bottom:4px;">Execution Error</h4>
+                        <p style="font-size:12px;">Check if the local Ollama daemon is active and the model config is correct.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        // --- UPLOAD MODAL DIALOG ---
+        function openUploadModal() {
+            document.getElementById('upload-modal-overlay').classList.add('open');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('upload-modal-overlay').classList.remove('open');
+            document.getElementById('upload-rule-form').reset();
+            clearFileSelection();
+        }
+
+        function triggerFileInput() {
+            document.getElementById('rule-file-input').click();
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('selected-filename').textContent = file.name;
+                document.getElementById('file-info-block').classList.add('visible');
+                document.getElementById('drop-zone').style.borderColor = 'var(--border-dark)';
+            }
+        }
+
+        function clearFileSelection() {
+            document.getElementById('rule-file-input').value = '';
+            document.getElementById('file-info-block').classList.remove('visible');
+            document.getElementById('drop-zone').style.borderColor = 'var(--border-main)';
+        }
+
+        async function submitRuleDocument(e) {
+            e.preventDefault();
+            const title = document.getElementById('rule-upload-title').value;
+            const category = document.getElementById('rule-upload-category').value;
+            const fileInput = document.getElementById('rule-file-input');
+            
+            if (fileInput.files.length === 0) {
+                alert("Please select a markdown document first.");
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('title', title);
+            formData.append('category', category);
+            formData.append('file', fileInput.files[0]);
+            
+            try {
+                const res = await fetch('/api/rules', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (res.ok) {
+                    closeUploadModal();
+                    loadRulesData();
+                    checkOnboardingProgress();
+                } else {
+                    const data = await res.json();
+                    alert("Error: " + data.detail);
+                }
+            } catch (err) {
+                console.error("Failed to upload rules file", err);
+            }
+        }
+
+        // --- LOGS AUDIT TRAIL TAB ---
+        async function loadLogsData() {
+            try {
+                const res = await fetch('/api/logs?limit=50');
+                const data = await res.json();
+                runLogs = data.logs;
+                
+                const tableBody = document.getElementById('logs-table-body');
+                if (runLogs.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--color-text-sub); padding:40px;">
+                                <i data-lucide="terminal" style="width: 48px; height: 48px; margin: 0 auto 12px auto; opacity:0.3; display:block;"></i>
+                                No runs found. Trigger reviews by sending webhook payloads.
+                            </td>
+                        </tr>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
+                
+                tableBody.innerHTML = runLogs.map(log => {
+                    let statusIcon = 'loader-2';
+                    let statusSpin = 'spin-animation';
+                    if (log.status === 'SUCCESS') {
+                        statusIcon = 'check-circle';
+                        statusSpin = '';
+                    } else if (log.status === 'FAILED') {
+                        statusIcon = 'alert-triangle';
+                        statusSpin = '';
+                    }
+                    
+                    const prUrl = log.repo_name.includes('/') 
+                        ? `https://github.com/${log.repo_name}/pull/${log.pr_number}` 
+                        : '#';
+                    return `
+                    <tr onclick="openLogDetail(${log.id})">
+                        <td>
+                            <a href="${prUrl}" target="_blank" onclick="event.stopPropagation();" style="display:inline-flex; align-items:center; gap:4px; font-family: 'JetBrains Mono', monospace; font-weight:600; color: #000000; text-decoration:underline;" title="Open Pull Request in Git Provider">
+                                #${log.pr_number}
+                                <i data-lucide="external-link" style="width:11px; height:11px; opacity:0.5;"></i>
+                            </a>
+                        </td>
+                        <td>${log.repo_name}</td>
+                        <td>
+                            <span class="badge-status ${log.status.toLowerCase()}" style="display:inline-flex; align-items:center; gap:6px;">
+                                <i data-lucide="${statusIcon}" class="${statusSpin}" style="width:13px; height:13px;"></i>
+                                ${log.status}
+                            </span>
+                        </td>
+                        <td style="color: var(--color-text-muted); font-size:13px;">${new Date(log.created_at).toLocaleString()}</td>
+                        <td>
+                            <div class="log-severities">
+                                ${log.severity_summary.critical > 0 ? `<span class="severity-dot critical">${log.severity_summary.critical}</span>` : ''}
+                                ${log.severity_summary.warning > 0 ? `<span class="severity-dot warning">${log.severity_summary.warning}</span>` : ''}
+                                ${log.severity_summary.opt > 0 ? `<span class="severity-dot opt">${log.severity_summary.opt}</span>` : ''}
+                                ${log.findings_count === 0 ? '<span style="font-size:12px; color: var(--status-opt); font-weight: 600;">No issues</span>' : ''}
+                            </div>
+                        </td>
+                        <td>${(log.total_latency_ms/1000).toFixed(1)}s</td>
+                    </tr>
+                `; }).join('');
+                
+                lucide.createIcons();
+                
+            } catch (err) {
+                console.error("Error loading logs", err);
+            }
+        }
+
+        // --- DRAWER DETAILS DIALOG ---
+        async function openLogDetail(runId) {
+            try {
+                const res = await fetch(`/api/logs/${runId}`);
+                const log = await res.json();
+                
+                const prUrl = log.repo_name.includes('/') 
+                    ? `https://github.com/${log.repo_name}/pull/${log.pr_number}` 
+                    : '#';
+                
+                document.getElementById('drawer-pr-title').innerHTML = `
+                    ${log.repo_name} 
+                    <a href="${prUrl}" target="_blank" style="color: #000000; display:inline-flex; align-items:center; gap:4px; text-decoration:none;" title="Open Pull Request">
+                        PR #${log.pr_number}
+                        <i data-lucide="external-link" style="width:14px; height:14px; opacity:0.6;"></i>
+                    </a>
+                `;
+                document.getElementById('drawer-pr-date').textContent = new Date(log.created_at).toLocaleString();
+                
+                // Latency values
+                document.getElementById('drawer-latency-total').textContent = (log.total_latency_ms / 1000).toFixed(2) + 's';
+                document.getElementById('drawer-latency-inf').textContent = (log.inference_latency_ms / 1000).toFixed(2) + 's';
+                document.getElementById('drawer-latency-rag').textContent = (log.rag_latency_ms / 1000).toFixed(2) + 's';
+                
+                // Rules Badges
+                const rulesContainer = document.getElementById('drawer-rules-badges');
+                if (log.rules_triggered && log.rules_triggered.length > 0) {
+                    rulesContainer.innerHTML = log.rules_triggered.map(title => `
+                        <span class="rule-category-badge" onclick="openRuleDocumentByName('${title.replace(/'/g, "\\'")}')" style="background-color: rgba(0,0,0,0.03); color: #000000; border-color: rgba(0,0,0,0.1); cursor:pointer;" title="Click to view standards document">
+                            ${title}
+                        </span>
+                    `).join('');
+                } else {
+                    rulesContainer.innerHTML = '<span style="font-size:12px; color: var(--color-text-sub)">None triggered</span>';
+                }
+                
+                // Findings render
+                const findingsContainer = document.getElementById('drawer-findings-container');
+                if (log.status === "FAILED") {
+                    findingsContainer.innerHTML = `
+                        <div style="background-color: var(--status-critical-bg); border: 1px solid rgba(220, 38, 38, 0.2); padding:20px; border-radius:12px;">
+                            <h4 style="color: var(--status-critical); margin-bottom:8px;">Inference Execution Failed</h4>
+                            <pre style="border:none; background:transparent; padding:0; white-space:pre-wrap;">${log.error}</pre>
+                        </div>
+                    `;
+                } else if (log.issues && log.issues.length > 0) {
+                    findingsContainer.innerHTML = log.issues.map((issue, idx) => `
+                        <div class="finding-item" style="margin-bottom:12px;">
+                            <div class="finding-header" onclick="toggleFindingBody(this)">
+                                <div class="finding-header-left">
+                                    <span class="finding-sev-pill ${issue.severity.toLowerCase()}">${issue.severity}</span>
+                                    <span class="finding-title">${issue.category}</span>
+                                </div>
+                                <span class="finding-location">${issue.file}:${issue.line}</span>
+                            </div>
+                            <div class="finding-body">
+                                <p class="finding-desc">${issue.description}</p>
+                                ${issue.suggestion ? `
+                                    <div class="code-block-header">
+                                        <i data-lucide="code-2" style="width:12px; height:12px;"></i> Suggested remediation:
+                                    </div>
+                                    <pre><code>${escapeHtml(issue.suggestion)}</code></pre>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    findingsContainer.innerHTML = `
+                        <div style="text-align:center; padding: 24px; color: var(--status-opt); border: 1px dashed rgba(6, 95, 70, 0.3); border-radius:12px;">
+                            <i data-lucide="check-circle" style="width:36px; height:36px; margin: 0 auto 8px auto; opacity:0.8; display:block;"></i>
+                            <p>Fantastic! No vulnerabilities or standards violations found.</p>
+                        </div>
+                    `;
+                }
+                
+                // Open Drawer
+                document.getElementById('log-detail-drawer').classList.add('open');
+                document.getElementById('drawer-backdrop').classList.add('visible');
+                
+                lucide.createIcons();
+            } catch (err) {
+                console.error("Error opening details drawer", err);
+            }
+        }
+
+        // Close details drawer/modal with Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === "Escape") {
+                closeDrawer();
+                closeUploadModal();
+                closeDocReaderModal();
+            }
+        });
+
+        function closeDrawer() {
+            document.getElementById('log-detail-drawer').classList.remove('open');
+            document.getElementById('drawer-backdrop').classList.remove('visible');
+        }
+
+        function closeDocReaderModalOutside(e) {
+            if (e.target.id === 'doc-reader-modal-overlay') {
+                closeDocReaderModal();
+            }
+        }
+
+        function toggleFindingBody(headerElement) {
+            const item = headerElement.parentElement;
+            item.classList.toggle('open');
+        }
+
+        // --- SETTINGS OVERRIDES TAB ---
+        function toggleLLMProviderFields() {
+            const provider = document.getElementById('setting-llm-provider').value;
+            const ollamaHostGroup = document.getElementById('group-ollama-host');
+            const cloudApiGroup = document.getElementById('group-cloud-api');
+            const localModelsWidget = document.getElementById('widget-local-models');
+            
+            const labelModel = document.getElementById('label-llm-model');
+            const inputModel = document.getElementById('setting-llm-model');
+            const labelKey = document.getElementById('label-llm-key');
+            const inputKey = document.getElementById('setting-llm-key');
+            const labelUrl = document.getElementById('label-llm-url');
+            const inputUrl = document.getElementById('setting-llm-url');
+            
+            if (provider === 'ollama') {
+                ollamaHostGroup.style.display = 'flex';
+                cloudApiGroup.style.display = 'none';
+                localModelsWidget.style.display = 'block';
+                inputModel.placeholder = 'e.g. qwen2.5-coder:7b';
+                loadOllamaModels();
+            } else {
+                ollamaHostGroup.style.display = 'none';
+                cloudApiGroup.style.display = 'flex';
+                localModelsWidget.style.display = 'none';
+                
+                if (provider === 'openai') {
+                    labelKey.textContent = 'OpenAI API Key';
+                    inputKey.placeholder = 'sk-proj-••••••••';
+                    labelUrl.textContent = 'Custom Endpoint (Optional)';
+                    inputUrl.placeholder = 'https://api.openai.com/v1/chat/completions';
+                    inputModel.placeholder = 'e.g. gpt-4o or gpt-4o-mini';
+                } else if (provider === 'anthropic') {
+                    labelKey.textContent = 'Anthropic API Key';
+                    inputKey.placeholder = 'sk-ant-••••••••';
+                    labelUrl.textContent = 'Custom Endpoint (Optional)';
+                    inputUrl.placeholder = 'https://api.anthropic.com/v1/messages';
+                    inputModel.placeholder = 'e.g. claude-3-5-sonnet-20241022';
+                } else if (provider === 'gemini') {
+                    labelKey.textContent = 'Google AI Studio API Key';
+                    inputKey.placeholder = 'AIzaSy••••••••';
+                    labelUrl.textContent = 'Custom Endpoint (Optional)';
+                    inputUrl.placeholder = 'https://generativelanguage.googleapis.com';
+                    inputModel.placeholder = 'e.g. gemini-1.5-pro or gemini-1.5-flash';
+                } else if (provider === 'openrouter') {
+                    labelKey.textContent = 'OpenRouter API Key';
+                    inputKey.placeholder = 'sk-or-v1-••••••••';
+                    labelUrl.textContent = 'Custom Endpoint (Optional)';
+                    inputUrl.placeholder = 'https://openrouter.ai/api/v1/chat/completions';
+                    inputModel.placeholder = 'e.g. google/gemini-2.5-pro';
+                } else if (provider === 'custom') {
+                    labelKey.textContent = 'Bearer Access Token (Optional)';
+                    inputKey.placeholder = 'API authorization token';
+                    labelUrl.textContent = 'Inference URL (Required)';
+                    inputUrl.placeholder = 'e.g. http://10.0.0.50:8080/v1/chat/completions';
+                    inputModel.placeholder = 'Model identifier';
+                }
+            }
+        }
+
+        async function loadSettingsData() {
+            try {
+                const res = await fetch('/api/settings');
+                const settings = await res.json();
+                
+                document.getElementById('setting-ollama-host').value = settings.ollama_host || '';
+                document.getElementById('setting-git-provider').value = settings.git_provider || 'github';
+                document.getElementById('setting-git-token').value = settings.git_token || '';
+                document.getElementById('setting-git-api').value = settings.git_api_url || '';
+                document.getElementById('setting-webhook-secret').value = settings.webhook_secret || '';
+                
+                document.getElementById('setting-llm-provider').value = settings.llm_provider || 'ollama';
+                document.getElementById('setting-llm-model').value = settings.llm_model || 'qwen2.5-coder:7b';
+                document.getElementById('setting-llm-key').value = settings.llm_api_key || '';
+                document.getElementById('setting-llm-url').value = settings.llm_api_url || '';
+                
+                toggleLLMProviderFields();
+            } catch (err) {
+                console.error("Error loading configurations", err);
+            }
+        }
+
+        async function loadOllamaModels() {
+            const container = document.getElementById('ollama-models-container');
+            container.innerHTML = `<span style="font-size:12px; color:var(--color-text-sub);">Loading models list...</span>`;
+            
+            try {
+                const res = await fetch('/api/ollama/models');
+                const data = await res.json();
+                
+                if (data.models && data.models.length > 0) {
+                    container.innerHTML = data.models.map(m => {
+                        const sizeGB = (m.size / (1024 * 1024 * 1024)).toFixed(2);
+                        return `
+                            <div style="display:flex; justify-content:space-between; align-items:center; background-color:var(--bg-base); border: 1px solid var(--border-main); padding: 8px 12px; border-radius:6px; font-size:12px;">
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <i data-lucide="circle-dot" style="width:12px; height:12px; color:var(--status-opt);"></i>
+                                    <strong style="color:#000;">${m.name}</strong>
+                                </div>
+                                <span style="color:var(--color-text-sub);">${sizeGB} GB</span>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    container.innerHTML = `
+                        <div style="text-align:center; padding:12px; border:1px dashed var(--border-main); border-radius:6px; color:var(--status-critical);">
+                            <i data-lucide="alert-circle" style="width:16px; height:16px; display:inline-block; vertical-align:middle; margin-right:6px;"></i>
+                            <span style="font-size:12px;">No active models found. Start Ollama and download models.</span>
+                        </div>
+                    `;
+                }
+                lucide.createIcons();
+            } catch (e) {
+                container.innerHTML = `
+                    <div style="text-align:center; padding:12px; border:1px dashed var(--border-main); border-radius:6px; color:var(--status-critical);">
+                        <i data-lucide="alert-circle" style="width:16px; height:16px; display:inline-block; vertical-align:middle; margin-right:6px;"></i>
+                        <span style="font-size:12px;">Ollama service unreachable on port 11434.</span>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        async function saveSettings(e) {
+            e.preventDefault();
+            const config = {
+                ollama_host: document.getElementById('setting-ollama-host').value,
+                git_provider: document.getElementById('setting-git-provider').value,
+                git_token: document.getElementById('setting-git-token').value,
+                git_api_url: document.getElementById('setting-git-api').value,
+                webhook_secret: document.getElementById('setting-webhook-secret').value,
+                
+                llm_provider: document.getElementById('setting-llm-provider').value,
+                llm_model: document.getElementById('setting-llm-model').value,
+                llm_api_key: document.getElementById('setting-llm-key').value,
+                llm_api_url: document.getElementById('setting-llm-url').value
+            };
+            
+            try {
+                const res = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                
+                if (res.ok) {
+                    alert("Configurations saved successfully!");
+                    loadSettingsData();
+                    checkOnboardingProgress();
+                } else {
+                    alert("Error saving settings.");
+                }
+            } catch (err) {
+                console.error("Error saving settings", err);
+            }
+        }
+
+        async function loadHardwareDiagnostics() {
+            const osEl = document.getElementById('hw-os');
+            const ramEl = document.getElementById('hw-ram');
+            const vramEl = document.getElementById('hw-vram');
+            const nameEl = document.getElementById('hw-gpu-name');
+            const boxEl = document.getElementById('hw-advisor-box');
+            
+            try {
+                const res = await fetch('/api/status/hardware');
+                const data = await res.json();
+                
+                osEl.textContent = data.os || 'Windows';
+                ramEl.textContent = data.ram_gb ? `${data.ram_gb} GB` : 'Checking...';
+                vramEl.textContent = data.vram_gb ? `${data.vram_gb} GB` : 'Checking...';
+                nameEl.textContent = data.gpu_name || 'Unknown controller';
+                
+                const vram = data.vram_gb || 6.0;
+                let advice = "";
+                if (vram >= 8.0) {
+                    advice = `<strong>Recommendation</strong>: System VRAM (${vram} GB) is optimal for local code scanning. Recommended models (e.g. 7B/9B Q4 quantization weights) will load entirely in GPU memory with rapid local inference speeds.`;
+                } else if (vram >= 5.0) {
+                    advice = `<strong>Recommendation</strong>: Laptop GPU (${vram} GB, e.g. RTX 4050/3050) has moderate VRAM. Small models like <code>qwen2.5-coder:7b</code> or <code>qwopus</code> quantizations fit with partial layers offloading to run locally, or you can use cloud provider keys configured above for zero local overhead.`;
+                } else {
+                    advice = `<strong>Recommendation</strong>: Integrated GPU VRAM is limited (${vram} GB). Running local models will fall back to system CPU execution. To prevent performance bottlenecks, we highly recommend selecting a cloud API provider (OpenAI, Anthropic, Gemini) from the LLM Provider dropdown above.`;
+                }
+                boxEl.innerHTML = advice;
+            } catch (e) {
+                boxEl.textContent = "Probing system specs returned an error. Default local recommendations apply.";
+            }
+        }
+
+        async function testLLMConnection() {
+            const btn = document.getElementById('btn-test-connection');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader-2" class="spin-animation" style="width:14px; height:14px;"></i> Testing connection...`;
+            lucide.createIcons();
+            
+            try {
+                const res = await fetch('/api/status/connections');
+                const data = await res.json();
+                
+                if (data.ollama && data.ollama.status === 'CONNECTED') {
+                    alert(`Connection Successful!\n\nTarget LLM Provider is active and reachable:\n${data.ollama.model}`);
+                } else {
+                    alert(`Connection Failed!\n\nCould not reach active LLM provider. Check your API keys, host addresses, or active local daemons.`);
+                }
+            } catch (e) {
+                alert(`Error testing connection: ${e.message}`);
+            } finally {
+                btn.innerHTML = originalHtml;
+                lucide.createIcons();
+            }
+        }
+
+        // --- GGUF CONNECTION CHECKS ---
+        async function fetchConnectionStatus() {
+            try {
+                const res = await fetch('/api/status/connections');
+                const data = await res.json();
+                
+                const gitDot = document.getElementById('status-dot-git');
+                const gitText = document.querySelector('#status-indicator-git span:last-child');
+                if (data.git.status === 'CONNECTED') {
+                    gitDot.style.backgroundColor = '#059669';
+                    gitText.textContent = `Git: Connected (${data.git.provider})`;
+                } else {
+                    gitDot.style.backgroundColor = '#dc2626';
+                    gitText.textContent = 'Git: Offline';
+                }
+                
+                const llmDot = document.getElementById('status-dot-llm');
+                const llmText = document.querySelector('#status-indicator-llm span:last-child');
+                if (data.ollama.status === 'CONNECTED') {
+                    llmDot.style.backgroundColor = '#059669';
+                    llmText.textContent = `LLM: Connected (${data.ollama.model})`;
+                } else {
+                    llmDot.style.backgroundColor = '#dc2626';
+                    llmText.textContent = 'LLM: Offline';
+                }
+            } catch (err) {
+                document.getElementById('status-dot-git').style.backgroundColor = '#d4d4d8';
+                document.getElementById('status-dot-llm').style.backgroundColor = '#d4d4d8';
+            }
+        }
+
+        // --- RULE DOCUMENT READER MODAL ---
+        function closeDocReaderModal() {
+            document.getElementById('doc-reader-modal-overlay').classList.remove('open');
+        }
+
+        async function openRuleDocumentByName(titleText) {
+            // Find filename or title
+            const match = titleText.match(/\(([^)]+)\)/);
+            let filename = match ? match[1] : '';
+            let cleanTitle = titleText.replace(/\s*\([^)]*\)/g, '').trim();
+            
+            let doc = ruleDocuments.find(d => d.title === cleanTitle || d.filename === filename);
+            if (doc) {
+                displayDocReader(doc);
+            } else {
+                try {
+                    const res = await fetch('/api/rules');
+                    const data = await res.json();
+                    ruleDocuments = data.rules;
+                    doc = ruleDocuments.find(d => d.title === cleanTitle || d.filename === filename);
+                    if (doc) {
+                        displayDocReader(doc);
+                    } else {
+                        // Fallback check if filename matches exactly
+                        doc = ruleDocuments.find(d => d.filename.toLowerCase() === titleText.toLowerCase() || d.title.toLowerCase() === titleText.toLowerCase());
+                        if (doc) {
+                            displayDocReader(doc);
+                        } else {
+                            alert(`Rule document "${titleText}" is currently loading or was deleted.`);
+                        }
+                    }
+                } catch(e) {
+                    alert("Failed to load standards document from server.");
+                }
+            }
+        }
+
+        function displayDocReader(doc) {
+            document.getElementById('doc-reader-title').textContent = doc.title;
+            document.getElementById('doc-reader-category').textContent = doc.category;
+            document.getElementById('doc-reader-filename').textContent = doc.filename;
+            
+            // Render basic markdown to HTML
+            let htmlContent = escapeHtml(doc.content);
+            htmlContent = htmlContent.replace(/^#\s+(.+)$/gm, '<h2 style="font-family:\'Outfit\'; font-size:18px; font-weight:700; margin:16px 0 8px 0; border-bottom:1px solid var(--border-main); padding-bottom:4px;">$1</h2>');
+            htmlContent = htmlContent.replace(/^##\s+(.+)$/gm, '<h3 style="font-family:\'Outfit\'; font-size:14px; font-weight:700; margin:14px 0 6px 0;">$1</h3>');
+            htmlContent = htmlContent.replace(/^-\s+(.+)$/gm, '<li style="margin-left:14px; list-style-type:disc; font-size:13px; margin-bottom:4px;">$1</li>');
+            htmlContent = htmlContent.replace(/`([^`]+)`/g, '<code style="font-family:\'JetBrains Mono\'; background:#f1f1f4; padding:2px 4px; border-radius:4px; font-size:11px; color:#000;">$1</code>');
+            
+            document.getElementById('doc-reader-content').innerHTML = htmlContent;
+            document.getElementById('doc-reader-modal-overlay').classList.add('open');
+            lucide.createIcons();
+        }
+
+        // --- UTILITY ---
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
